@@ -1,5 +1,8 @@
 { ... }:
 {
+  # Names the theme file the flake installs from `theme.nix`.
+  theme = "bugeats";
+
   editor = {
     bufferline = "always";
     default-yank-register = "+";
@@ -62,7 +65,8 @@
   keys = {
     normal = {
       # `%%` reaches git as a literal `%`; helix reserves `%{...}` for its own expansions.
-      "B" = ":sh git log -n 5 --format='format:%%h (%%an: %%ar) %%s' --no-patch -L%{cursor_line},+1:%{buffer_name}";
+      "B" =
+        ":sh git log -n 5 --format='format:%%h (%%an: %%ar) %%s' --no-patch -L%{cursor_line},+1:%{buffer_name}";
       "D" = "delete_selection_noyank";
       "-" = [
         ":set softwrap.enable true"
