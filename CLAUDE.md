@@ -6,9 +6,9 @@ Nix flake wrapping [helix](https://github.com/helix-editor/helix) with custom co
 
 `flake.nix` is the single source of truth. It consumes the upstream helix flake's overlay, then layers:
 
-- **`helix-patched`** — `.override` for grammar filtering + `.overrideAttrs` to embed custom theme into source
-- **`default`** — `symlinkJoin` + `wrapProgram` pointing `XDG_CONFIG_HOME` at `packages.config` so helix loads both `config.toml` and `languages.toml` from the nix store
-- **`config`** — generates `helix/config.toml` and `helix/languages.toml` from Nix expressions (`settings.nix`, `language-servers.nix`, `languages.nix`); the `helix/` subdir matches helix's expected XDG layout
+- **`helix`** — upstream helix with `.override` for grammar filtering; otherwise unmodified
+- **`default`** — `symlinkJoin` + `wrapProgram` pointing `XDG_CONFIG_HOME` at `packages.config` so helix loads `config.toml`, `languages.toml`, and the theme from the nix store
+- **`config`** — generates `helix/config.toml` and `helix/languages.toml` from Nix expressions (`settings.nix`, `language-servers.nix`, `languages.nix`) and installs `packages.theme` as `helix/themes/<settings.theme>.toml`; the `helix/` subdir matches helix's expected XDG layout
 - **`theme`** — generates `theme.toml` from `theme.nix` + [`bugeats/colors`](https://github.com/bugeats/colors) flake (IFD)
 
 All TOML is emitted via `pkgs.formats.toml`, which passes values as files — never inline JSON in shell strings, where quotes in config values break bash quoting.
@@ -21,14 +21,8 @@ FlakeHub's `NixOS/nixpkgs/<range>` suffix is a semver range over versions FlakeH
 
 ## Known Issues
 
-Helix's `grammars.nix` uses `builtins.fetchTree` at eval time for every tree-sitter grammar in `languages.toml`. If any upstream repo is deleted, the entire flake fails to evaluate — not just build. The `includeGrammarIf` override on `helix-patched` is the workaround: add grammar names to the exclude list as repos vanish.
+Helix's `grammars.nix` uses `builtins.fetchTree` at eval time for every tree-sitter grammar in `languages.toml`. If any upstream repo is deleted, the entire flake fails to evaluate — not just build. The `includeGrammarIf` override on `packages.helix` is the workaround: add grammar names to the exclude list as repos vanish.
 
 Helix's `-c/--config` CLI flag only redirects `config.toml`; `languages.toml` is always read from `$XDG_CONFIG_HOME/helix/`. The wrapper sets `XDG_CONFIG_HOME` for this reason — `--config` alone silently drops the per-language config.
 
-## Current Focus
-
-Build is green. Trialing `harper-ls` (grammar + spelling) in place of
-`typos-lsp` for `text` and `markdown`. Harper's own flake exports only a
-contributor `devShell`, no package, so `pkgs.harper` (overlaid from unstable)
-is the source. Harper also lints comments in code (rust, nix, ts, …) if the
-trial goes well.
+Upstream's `pkgs.helix` is a `runCommand` wrapper around the Rust build at `passthru.unwrapped`. `.overrideAttrs` on `pkgs.helix` therefore never reaches the compile: build-phase hooks set there are silently ignored. A source patch must target `unwrapped` and re-create the wrapper; customization goes through the config dir to avoid that.

@@ -9,7 +9,7 @@ nix run github:bugeats/hx --refresh
 
 ## What this does
 
-Everything Helix needs — config, theme, and language servers — is declared in Nix and baked into a single derivation. The flake consumes the upstream Helix overlay, patches the default theme into the source tree, and wraps the binary with generated `config.toml` and `languages.toml`.
+Everything Helix needs — config, theme, and language servers — is declared in Nix and baked into a single derivation. The flake consumes the upstream Helix overlay and wraps the binary with a generated config directory holding `config.toml`, `languages.toml`, and the theme.
 
 The result is a portable, reproducible editor that behaves identically on any machine with [Nix installed](https://github.com/DeterminateSystems/nix-installer).
 

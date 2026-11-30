@@ -28,31 +28,24 @@
         };
 
         toml = pkgs.formats.toml { };
+
+        settings = import ./settings.nix { };
       in
       rec {
         packages = {
-          # Trying to read the theme toml from the nix store at runtime wasn't working,
-          # so here we clobber the source, which in turn embeds my theme as the default theme.
-          helix-patched =
-            (pkgs.helix.override {
-              # Exclude grammars whose upstream repos have been deleted.
-              includeGrammarIf =
-                grammar:
-                !builtins.elem grammar.name [
-                  "bovex"
-                  "cairo"
-                ];
-            }).overrideAttrs
-              (oldAttrs: {
-                postPatch = (oldAttrs.postPatch or "") + ''
-                  echo "Replacing theme.toml with custom theme..."
-                  cp ${packages.theme} theme.toml
-                '';
-              });
+          helix = pkgs.helix.override {
+            # Exclude grammars whose upstream repos have been deleted.
+            includeGrammarIf =
+              grammar:
+              !builtins.elem grammar.name [
+                "bovex"
+                "cairo"
+              ];
+          };
 
           default = pkgs.symlinkJoin {
             name = "bugeats-helix";
-            paths = [ packages.helix-patched ];
+            paths = [ packages.helix ];
             nativeBuildInputs = [ pkgs.makeWrapper ];
             postBuild = ''
               wrapProgram $out/bin/hx \
@@ -62,7 +55,9 @@
           };
 
           config = pkgs.linkFarm "bugeats-helix-config" {
-            "helix/config.toml" = toml.generate "config.toml" (import ./settings.nix { });
+            "helix/config.toml" = toml.generate "config.toml" settings;
+            # Helix resolves `theme = "<name>"` against `themes/<name>.toml` in its config dir.
+            "helix/themes/${settings.theme}.toml" = packages.theme;
             "helix/languages.toml" = toml.generate "languages.toml" {
               language-server = import ./language-servers.nix { inherit pkgs; };
               language = import ./languages.nix { };
