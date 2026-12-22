@@ -44,6 +44,9 @@ in
   })
 
   (text "markdown" {
+    # With `wrap-at-text-width`, helix wraps at the pane width or this,
+    # whichever is narrower.
+    text-width = 120;
     scope = "source.md";
     injection-regex = "md|markdown";
     file-types = [

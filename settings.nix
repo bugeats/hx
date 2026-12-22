@@ -23,6 +23,8 @@
     mouse = true;
     smart-tab.enable = true;
     soft-wrap.enable = false;
+    # Inert until wrapping is enabled; set here so the `-` key needs one `:set`.
+    soft-wrap.wrap-at-text-width = true;
     soft-wrap.wrap-indicator = "";
     statusline.left = [
       "spacer"
@@ -68,10 +70,9 @@
       "B" =
         ":sh git log -n 5 --format='format:%%h (%%an: %%ar) %%s' --no-patch -L%{cursor_line},+1:%{buffer_name}";
       "D" = "delete_selection_noyank";
-      "-" = [
-        ":set softwrap.enable true"
-        ":set softwrap.wrap-at-text-width true"
-      ];
+      # A single `:set`: each one rewrites the whole config from a snapshot
+      # taken before the keypress, so a second would undo the first.
+      "-" = ":set soft-wrap.enable true";
     };
   };
 }
