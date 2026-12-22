@@ -137,6 +137,10 @@
   harper-ls = {
     command = "${pkgs.harper}/bin/harper-ls";
     args = [ "--stdio" ];
+    # harper-ls asks for its settings on every edit and logs an error unless
+    # the reply is an object with a `harper-ls` key. Helix replies `null`
+    # for a server with no `config`.
+    config.harper-ls = { };
   };
 
   openscad-lsp.command = "${pkgs.openscad-lsp}/bin/openscad-lsp";
