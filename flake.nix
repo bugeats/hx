@@ -41,6 +41,17 @@
                 "bovex"
                 "cairo"
               ];
+            grammarOverlays = [
+              (_: prev: {
+                # The perl scanner defines its own `bsearch`, which glibc's
+                # C23 headers turn into a macro. Compile it as C17 instead.
+                perl = prev.perl.overrideAttrs (old: {
+                  env = old.env // {
+                    CFLAGS = "${old.env.CFLAGS} -std=gnu17";
+                  };
+                });
+              })
+            ];
           };
 
           default = pkgs.symlinkJoin {

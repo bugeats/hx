@@ -6,7 +6,7 @@ Nix flake wrapping [helix](https://github.com/helix-editor/helix) with custom co
 
 `flake.nix` is the single source of truth. It consumes the upstream helix flake's overlay, then layers:
 
-- **`helix`** — upstream helix with `.override` for grammar filtering; otherwise unmodified
+- **`helix`** — upstream helix with `.override` for grammar filtering and per-grammar build fixes; otherwise unmodified
 - **`default`** — `symlinkJoin` + `wrapProgram` pointing `XDG_CONFIG_HOME` at `packages.config` so helix loads `config.toml`, `languages.toml`, and the theme from the nix store
 - **`config`** — generates `helix/config.toml` and `helix/languages.toml` from Nix expressions (`settings.nix`, `language-servers.nix`, `languages.nix`) and installs `packages.theme` as `helix/themes/<settings.theme>.toml`; the `helix/` subdir matches helix's expected XDG layout
 - **`theme`** — generates `theme.toml` from `theme.nix` + [`bugeats/colors`](https://github.com/bugeats/colors) flake (IFD)
@@ -22,6 +22,8 @@ FlakeHub's `NixOS/nixpkgs/<range>` suffix is a semver range over versions FlakeH
 ## Known Issues
 
 Helix's `grammars.nix` uses `builtins.fetchTree` at eval time for every tree-sitter grammar in `languages.toml`. If any upstream repo is deleted, the entire flake fails to evaluate — not just build. The `includeGrammarIf` override on `packages.helix` is the workaround: add grammar names to the exclude list as repos vanish.
+
+Helix compiles every grammar at the revision it pins, using this flake's nixpkgs toolchain, so a nixpkgs release bump can break a grammar helix has not caught up on. One failing grammar fails the whole build. `grammarOverlays` on `packages.helix` fixes a single grammar's build without dropping it. `perl` is compiled with `-std=gnu17` because its pinned scanner defines `bsearch`, which glibc's C23 headers make a macro; the grammar's upstream has since renamed the function, so drop the overlay once helix pins a newer `tree-sitter-perl`.
 
 Helix's `-c/--config` CLI flag only redirects `config.toml`; `languages.toml` is always read from `$XDG_CONFIG_HOME/helix/`. The wrapper sets `XDG_CONFIG_HOME` for this reason — `--config` alone silently drops the per-language config.
 
